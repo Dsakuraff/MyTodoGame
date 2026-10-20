@@ -38,6 +38,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#E6E6FA;--card:#fbfaff;--ink:#2b2352;--mute:#5f5a8a;--line:#cdc6ee;--accent:#6A5ACD;--accent-ink:#fff;--plum:#DDA0DD;--neg:#d63a58;--gold:#f59e0b;--gold-bg:#fff1c2;--goldtext:#7a4a00;--xp:#1fb87f;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -54,6 +60,9 @@ main{max-width:520px;margin:0 auto;padding:24px 18px 100px}
 .tabs button{flex:1;font:inherit;font-size:14px;line-height:1.25;padding:10px 1px;border:2px solid var(--tc);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}
 .tabs button[aria-pressed="true"]{background:var(--tc);color:var(--tci);font-weight:700}
 .add{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.add[hidden]{display:none}
+.addtog{display:block;width:auto;font:inherit;font-weight:600;font-size:13px;padding:6px 14px;margin:0 0 12px;border:1.5px solid var(--accent);border-radius:999px;background:transparent;color:var(--accent);cursor:pointer}
+.addtog[aria-expanded=true]{color:var(--mute);border-color:var(--line)}
 input,select{font:inherit;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-width:0}
 .add input[type=text]{flex:1 1 100%}
 .add select,.add input[type=number]{flex:1}
@@ -96,7 +105,12 @@ li.q3{box-shadow:inset 4px 0 0 #FF6B8A}
 .chev{color:var(--mute);font-size:20px;line-height:1}
 .wsum{grid-column:1/-1;font-size:14px;color:var(--ink)}
 .sthead.stick{position:sticky;top:-18px;background:var(--card);padding:18px 0 8px;margin:-18px 0 0;z-index:2}
-#wvSheet{max-height:92vh;min-height:55vh}
+#wvSheet{max-height:92vh;min-height:55vh;border-radius:0 0 20px 20px;padding-top:calc(18px + env(safe-area-inset-top,0px));animation:wdrop .22s ease-out}
+#wv{align-items:flex-start}
+@keyframes wdrop{from{transform:translateY(-28px);opacity:0}to{transform:none;opacity:1}}
+.hero .wopen{background:rgba(255,255,255,.16);border:0;box-shadow:none;color:#fff;margin:14px 0 0;padding:10px 14px}
+.hero .wopen .chev,.hero .wopen .wsum{color:#fff}
+.hero .wopen .wsum{opacity:.92;font-size:13px}
 .gname{font-size:17px;font-weight:700}
 .gbig{font-size:32px;font-weight:800;line-height:1.1}
 .gbig small{font-size:13px;font-weight:600;color:var(--mute);margin-left:6px}
@@ -226,19 +240,20 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
 <main>
   <div class="hero">
     <div class="top"><span class="coin big" aria-hidden="true"></span><b id="bal">0</b><span>愿望金币</span><button class="stbtn" id="stBtn" type="button">每日结算</button></div>
-  </div>
-  <button type="button" id="gOpen" class="wopen" aria-haspopup="dialog"></button>
   <button type="button" id="wOpen" class="wopen" aria-haspopup="dialog">
     <span class="wtitle" id="wOpenT">🎁 心愿单</span><span class="chev" aria-hidden="true">›</span>
     <span id="wSum" class="wsum"></span>
   </button>
+  </div>
+  <button type="button" id="gOpen" class="wopen" aria-haspopup="dialog"></button>
   <div class="tabs" id="tabs">
     <button data-v="habit" aria-pressed="true">日常习惯</button>
     <button data-v="quest" aria-pressed="false">任务挑战</button>
     <button data-v="pen" aria-pressed="false">自我修行</button>
   </div>
   <section id="tasks">
-    <div class="add">
+    <button type="button" id="addTog" class="addtog" aria-expanded="false" aria-controls="addBox"></button>
+    <div class="add" id="addBox" hidden>
       <input type="text" id="tIn" placeholder="写下一件要做的事" aria-label="新任务" maxlength="120" autocomplete="off">
       <div class="chips" id="qRow" role="radiogroup" aria-label="任务难度" hidden>
         <em class="plab">难度</em>
@@ -376,7 +391,9 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     T.opts.forEach(function(n){var o=el("option",null,n+" 币");o.value=n;sel.appendChild(o)})}
   fillPts();
   function curPeriod(){var r=document.querySelector('input[name=period]:checked');return r?r.value:"day"}
-  function syncAdd(){$("qRow").hidden=curTab!=="quest";var h=curT===1&&curK==="habit";$("pRow").hidden=!h;$("tMax").hidden=!(h&&curPeriod()!=="day")}
+  var addOpen=false;
+  function syncAddTog(){var b=$("addTog");b.setAttribute("aria-expanded",addOpen);b.textContent=addOpen?"收起 ▴":(curTab==="habit"?"＋ 添加习惯":"＋ 添加任务");$("addBox").hidden=!addOpen}
+  function syncAdd(){syncAddTog();$("qRow").hidden=curTab!=="quest";var h=curT===1&&curK==="habit";$("pRow").hidden=!h;$("tMax").hidden=!(h&&curPeriod()!=="day")}
   document.querySelectorAll('input[name=period]').forEach(function(r){r.onchange=syncAdd});
   syncAdd();
   var PN={day:"每日",week:"每周",month:"每月",year:"每年"}, openSub=null;
@@ -743,6 +760,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
   function closeW(){$("wv").hidden=true;document.removeEventListener("keydown",wEsc);$("wv").onclick=null;$("wOpen").focus()}
   $("gOpen").onclick=openG;$("wOpen").onclick=openW;$("wClose").onclick=closeW;
   syncPen();
+  $("addTog").onclick=function(){addOpen=!addOpen;syncAddTog();if(addOpen)$("tIn").focus()};
   $("tAdd").onclick=addTask;$("wAdd").onclick=addWish;
   $("tIn").addEventListener("keydown",function(e){if(e.key==="Enter")addTask()});
   $("wIn").addEventListener("keydown",function(e){if(e.key==="Enter")addWish()});
@@ -966,6 +984,8 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     S=d;S.tasks.forEach(norm);
     save();render();toast("已导入备份")};
   document.addEventListener("visibilitychange",function(){if(!document.hidden)render()});
+  window.addEventListener("pageshow",function(){render()});window.addEventListener("focus",function(){render()});
+  var lastDk=pkey("day");setInterval(function(){var k=pkey("day");if(k!==lastDk){lastDk=k;if(!document.hidden)render()}},30000);
   var rt;
   $("reset").onclick=function(){var b=$("reset");
     if(b.dataset.arm){clearTimeout(rt);delete b.dataset.arm;b.textContent="清空所有数据";
