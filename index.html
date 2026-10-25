@@ -44,6 +44,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#E6E6FA;--card:#fbfaff;--ink:#2b2352;--mute:#5f5a8a;--line:#cdc6ee;--accent:#6A5ACD;--accent-ink:#fff;--plum:#DDA0DD;--neg:#d63a58;--gold:#f59e0b;--gold-bg:#fff1c2;--goldtext:#7a4a00;--xp:#1fb87f;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -287,6 +289,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
       </div>
       <input type="number" id="pGoal" placeholder="完成目标数（可不填，填了用进度条记录）" min="1" max="999" aria-label="完成目标数">
       <input type="datetime-local" id="pDue" hidden aria-label="解除时间（精确到分钟）">
+      <select id="pFee" aria-label="修行期间心愿单怎么处理"><option value="0">修行期间：锁定心愿单</option><option value="25">修行期间：心愿兑换加价 25%</option><option value="50">修行期间：心愿兑换加价 50%</option><option value="100">修行期间：心愿兑换加价 100%</option></select>
       <button id="pAdd">添加</button>
     </div>
     <div id="pList"></div>
@@ -357,7 +360,8 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     return(d.getFullYear()===n.getFullYear()?"":d.getFullYear()+"年")+(d.getMonth()+1)+"月"+d.getDate()+"日 "+hm}
   function rollover(){var ch=false;S.tasks.forEach(function(t){
     if(isHab(t)){var k=pkey(t.period||"day");
-      if((t.done&&t.doneKey!==k)||((t.cnt||0)>0&&t.cntKey&&t.cntKey!==k)){t.done=false;t.doneKey=null;t.cnt=0;t.cntKey=null;t.ldStack=[];t.bst=[];(t.subs||[]).forEach(function(x){x.done=false});ch=true}}});if(ch)save()}
+      if((t.done&&t.doneKey!==k)||((t.cnt||0)>0&&t.cntKey&&t.cntKey!==k)){t.done=false;t.doneKey=null;t.cnt=0;t.cntKey=null;t.ldStack=[];t.bst=[];(t.subs||[]).forEach(function(x){x.done=false});ch=true}
+      if(!t.done&&(t.period||"day")==="day"&&(t.subs||[]).some(function(x){return x.done})){var dk=pkey("day");if(!t.sk){t.sk=dk;ch=true}else if(t.sk!==dk){t.subs.forEach(function(x){x.done=false});t.sk=null;ch=true}}}});if(ch)save()}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
   var $=function(id){return document.getElementById(id)}, tt;
   function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on")},2200)}
@@ -504,12 +508,13 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
       if(!locked){var c=parseInt(v.cost,10);if(!(c>0)){toast("请填写所需金币");return false}w.cost=c;w.rep=v.mode==="rep"}
       w.name=n;w.cat=v.cat;save();render()})}
   function editPen(t){var due=t.mode==="due",f=[{key:"text",label:"要做的修行",type:"text",value:t.text,max:120},{key:"why",label:"发生了什么（可不填）",type:"text",value:t.why||"",max:80}];
+    f.push({key:"fee",label:"修行期间的心愿单",type:"select",value:String(t.fee||0),options:[["0","修行期间：锁定心愿单"],["25","修行期间：心愿兑换加价 25%"],["50","修行期间：心愿兑换加价 50%"],["100","修行期间：心愿兑换加价 100%"]],hint:"锁定：修行没解除前不能兑换；加价：可以兑换，但要多花金币"});
     if(due)f.push({key:"due",label:"解除日期",type:"datetime-local",value:t.due,hint:"精确到分钟，到点自动解除"});
     else f.push({key:"goal",label:"完成目标数（可不填）",type:"number",value:t.goal||"",hint:"填了就用进度条记录当前完成数，达到目标自动完成"});
     openEdit("编辑修行",f,function(v){var x=v.text.trim();if(!x){toast("内容不能为空");return false}
       if(due){if(isNaN(dueMs(v.due))||(v.due!==t.due&&dueMs(v.due)<=Date.now())){toast("请选一个晚于现在的解除时间");return false}t.due=v.due}
       else{var g=parseInt(v.goal,10);g=g>0?Math.min(g,999):0;t.goal=g;if(g>0){t.cur=t.done?g:Math.min(t.cur||0,g);setPenDone(t,t.cur>=g)}else t.cur=0}
-      t.text=x;t.why=v.why.trim();save();render()})}
+      t.fee=parseInt(v.fee,10)||0;t.text=x;t.why=v.why.trim();save();render()})}
   var refocus=null;
   function mkHandle(obj,item,getCands,apply){
     var h=el("button","drag","⋮⋮");h.setAttribute("aria-label","拖动排序（也可聚焦后按上下方向键）");h.title="拖动排序";
@@ -602,7 +607,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
             k.onclick=function(){
               if(t.done){toast("任务已完成，取消完成后才能修改子任务");return}
               if(!hab&&st!=="doing"){toast(st==="paused"?"任务已暂停，先点「继续」":"先点「接任务」");return}
-              x.done=!x.done;
+              x.done=!x.done;t.sk=pkey("day");
               if(x.done&&!subsLeft(t)){if(isHab(t)){award(t);habDone(t)}else{award(t);t.status="done"}toast("子任务全部完成，任务已完成")}
               save();render()};
             var sx=el("button","del","×");sx.setAttribute("aria-label","删除子任务");
@@ -630,7 +635,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     $("clear").style.display=curTab==="habit"?"none":"";$("clear").style.visibility=S.tasks.some(function(t){return inView(t)&&t.done})?"visible":"hidden";
   }
 
-  function normPen(t){if(/^\d{4}-\d{2}-\d{2}$/.test(String(t.due||"")))t.due+="T04:00";
+  function normPen(t){var fe=Math.floor(+t.fee);t.fee=fe===25||fe===50||fe===100?fe:0;if(/^\d{4}-\d{2}-\d{2}$/.test(String(t.due||"")))t.due+="T04:00";
     if(t.mode!=="due"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(t.due||"")))t.mode="done";
     if(t.mode==="due"){delete t.goal;delete t.cur}else{var g=Math.floor(+t.goal);t.goal=g>0?Math.min(g,999):0;var c=Math.floor(+t.cur);t.cur=c>0?Math.min(c,t.goal):0}}
   function dtv(d){return d.getFullYear()+"-"+z2(d.getMonth()+1)+"-"+z2(d.getDate())+"T"+z2(d.getHours())+":"+z2(d.getMinutes())}
@@ -641,6 +646,9 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
   function penOk(t){return t.mode==="due"?dueMs(t.due)<=Date.now():!!t.done}
   function setPenDone(t,v){if(!!t.done===v)return;t.done=v;logAdd(v?"pen":"penundo",t.text,0)}
   function penLeft(){return S.pen.filter(function(t){return!penOk(t)}).length}
+  function penLockN(){return S.pen.filter(function(t){return!penOk(t)&&!t.fee}).length}
+  function penFeePct(){return S.pen.reduce(function(m,t){return!penOk(t)&&t.fee>m?t.fee:m},0)}
+  function wPrice(w){var f=penFeePct();return f?Math.ceil(w.cost*(1+f/100)):w.cost}
   function pbar(cur,goal){var w=el("div","pw"),b=el("div","pbar"),i=el("i");i.style.width=(goal?Math.min(100,cur/goal*100):0)+"%";
     b.setAttribute("role","progressbar");b.setAttribute("aria-valuemin","0");b.setAttribute("aria-valuemax",goal);b.setAttribute("aria-valuenow",cur);b.appendChild(i);w.append(b,el("span",null,cur+"/"+goal));return w}
   var penT=null;
@@ -662,6 +670,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
         c.onclick=function(){if(t.goal>0){t.cur=t.done?Math.max(0,t.goal-1):t.goal;setPenDone(t,t.cur>=t.goal)}else setPenDone(t,!t.done);
           save();render();if(t.done)penDoneToast()}}
       var main=el("div","main");main.appendChild(el("span","text",t.text));if(t.why)main.appendChild(el("div","meta",t.why));
+      if(!ok)main.appendChild(el("div","meta","修行期间："+(t.fee?"心愿兑换加价 "+t.fee+"%":"锁定心愿单")));
       if(due){main.appendChild(el("div","meta",ok?"已到期，已解除（"+fmtDue(t.due)+"）":fmtDue(t.due)+" 解除 · 还剩 "+leftTxt(dueMs(t.due)-Date.now())))}
       else if(t.goal>0){
         var g=el("div","pgoal"),bar=pbar(t.cur,t.goal),st=el("div","pstep"),mi=el("button",null,"−"),pl=el("button",null,"＋"),inp=el("input");
@@ -681,17 +690,18 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     var box=$("wSum");box.innerHTML="";
     var tt="🎁 心愿单"+(open.length?" · "+open.length:"");$("wOpenT").textContent=tt;$("wvT").textContent=tt;
     if(!open.length){box.textContent="还没有心愿，点开添加一个";return}
-    var aff0=open.filter(function(w){return w.cost<=S.bal}).sort(function(a,b){return a.cost-b.cost}),aff=aff0.filter(function(w){return!wGate(w)});
+    var aff0=open.filter(function(w){return wPrice(w)<=S.bal}).sort(function(a,b){return a.cost-b.cost}),aff=aff0.filter(function(w){return!wGate(w)});
     if(!aff.length&&aff0.length){box.textContent=aff0[aff0.length-1].name+" · 金币够了，还差子任务没完成";return}
     if(aff.length){var w=aff[aff.length-1];box.textContent=w.name+(aff.length>1?" 等 "+aff.length+" 个心愿":"")+" 可以兑换了"+(lock?"（修行未完成，暂时锁定）":"");return}
     var nx=open.slice().sort(function(a,b){return a.cost-b.cost})[0];
-    box.appendChild(document.createTextNode(nx.name+" · 还差 "+(nx.cost-S.bal)+" 币"));
+    box.appendChild(document.createTextNode(nx.name+" · 还差 "+(wPrice(nx)-S.bal)+" 币"));
     }
   function renderWishes(){
     var wl=$("wList"),gl=$("gList");wl.innerHTML="";gl.innerHTML="";
-    var open=S.wishes.filter(function(w){return!w.got}), got=S.wishes.filter(function(w){return w.got}), lock=penLeft()>0;
+    var open=S.wishes.filter(function(w){return!w.got}), got=S.wishes.filter(function(w){return w.got}), lock=penLockN()>0, fee=penFeePct();
     renderWishSum(open,lock);
-    if(lock)wl.appendChild(el("p","note","还有 "+penLeft()+" 项修行没完成，完成后才能兑换心愿。"));
+    if(lock)wl.appendChild(el("p","note","还有 "+penLockN()+" 项修行没完成，完成后才能兑换心愿。"));
+    else if(fee)wl.appendChild(el("p","note","修行还没解除，现在兑换心愿要加价 "+fee+"%。"));
     if(!open.length){var e=el("ul");empty(e,"写下你想用金币换的奖励");wl.appendChild(e)}
     WC.forEach(function(c){
       var items=open.filter(function(w){return(w.cat||"other")===c[0]}).sort(function(a,b){return a.cost-b.cost});
@@ -700,14 +710,14 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
       var ul=el("ul");
       items.forEach(function(w){
         var li=el("li","wish"),r=el("div","row");
-        var sl=wGate(w),b=el("button","redeem",lock?"已锁定":sl?"待子任务":"兑换");b.disabled=lock||sl||S.bal<w.cost;
-        b.onclick=function(){if(lock||sl||S.bal<w.cost)return;S.bal-=w.cost;logAdd("redeem",w.name,-w.cost);if(w.rep){w.times=(w.times||0)+1}else{w.got=true}save();render();toast("已兑换："+w.name+(w.rep?"（第 "+w.times+" 次）":""))};
+        var sl=wGate(w),b=el("button","redeem",lock?"已锁定":sl?"待子任务":"兑换");var pr=wPrice(w);b.disabled=lock||sl||S.bal<pr;
+        b.onclick=function(){if(lock||sl||S.bal<pr)return;S.bal-=pr;(w.paid=w.paid||[]).push(pr);if(w.paid.length>30)w.paid.shift();logAdd("redeem",w.name,-pr);if(w.rep){w.times=(w.times||0)+1}else{w.got=true}save();render();toast("已兑换："+w.name+(w.rep?"（第 "+w.times+" 次）":""))};
         var d=el("button","del","×");d.setAttribute("aria-label","删除心愿");
         d.onclick=function(){S.wishes=S.wishes.filter(function(x){return x!==w});save();render()};
-        r.append(el("span","text",w.name),ptsPill(w.cost),b,mkEdit("编辑心愿",function(){editWish(w)}),d);
+        var pc=el("div","pcol");pc.appendChild(ptsPill(pr));if(pr!==w.cost)pc.appendChild(el("span","meta","原价 "+w.cost));r.append(el("span","text",w.name),pc,b,mkEdit("编辑心愿",function(){editWish(w)}),d);
         if(w.rep){
           var mr=el("div","row"),mt=el("span","meta","固定 · 已兑换 "+(w.times||0)+" 次");mt.style.flex="1";mr.appendChild(mt);
-          if(w.times>0){var ud=el("button","undo","撤销一次");ud.onclick=function(){w.times--;S.bal+=w.cost;logAdd("unredeem",w.name,w.cost);save();render()};mr.appendChild(ud)}
+          if(w.times>0){var ud=el("button","undo","撤销一次");ud.onclick=function(){w.times--;var rf=(w.paid&&w.paid.length?w.paid.pop():w.cost);S.bal+=rf;logAdd("unredeem",w.name,rf);save();render()};mr.appendChild(ud)}
           li.append(r,mr)
         }else li.append(r);
         if(!w.rep)li.appendChild(wishSubBlock(w));
@@ -718,7 +728,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     $("gotH").hidden=gl.hidden=!got.length;$("gFoot").style.display=got.length?"":"none";
     got.forEach(function(w){
       var li=el("li","done"),u=el("button","undo","撤销");
-      u.onclick=function(){w.got=false;S.bal+=w.cost;logAdd("unredeem",w.name,w.cost);save();render()};
+      u.onclick=function(){w.got=false;var rf=(w.paid&&w.paid.length?w.paid.pop():w.cost);S.bal+=rf;logAdd("unredeem",w.name,rf);save();render()};
       li.append(el("span","text",w.name+"（"+wcName(w.cat)+"）"),ptsPill(w.cost),mkEdit("编辑心愿",function(){editWish(w)}),u);gl.appendChild(li);
     });
   }
@@ -745,7 +755,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     if(due&&!$("pDue").value){var d=new Date();d.setDate(d.getDate()+1);$("pDue").value=dtv(d)}}
   document.querySelectorAll('input[name=pmode]').forEach(function(r){r.onchange=syncPen});
   function addPen(){var v=$("pIn").value.trim();if(!v)return;
-    var t={id:Date.now(),text:v,why:$("pWhy").value.trim(),done:false,mode:pMode()};
+    var t={id:Date.now(),text:v,why:$("pWhy").value.trim(),done:false,mode:pMode(),fee:parseInt($("pFee").value,10)||0};
     if(t.mode==="due"){var dv=$("pDue").value;if(isNaN(dueMs(dv))||dueMs(dv)<=Date.now()){toast("请选一个晚于现在的解除时间");return}t.due=dv}
     else{var g=parseInt($("pGoal").value,10);t.goal=g>0?Math.min(g,999):0;t.cur=0}
     S.pen.unshift(t);$("pIn").value="";$("pWhy").value="";$("pGoal").value="";save();render();$("pIn").focus()}
