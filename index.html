@@ -88,6 +88,17 @@ li.q3{box-shadow:inset 4px 0 0 #FF6B8A}
 .gban.bad{background:var(--bg);color:var(--mute)}
 .grec{display:flex;gap:8px}.grec input{flex:1}
 .ghist{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.habsum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.habsum[hidden]{display:none}
+.hs-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.hs-top b{font-size:20px}.hs-top span{font-size:14px;font-weight:700;color:var(--ink)}
+.hs-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.hs-lb{flex:none;width:38px;font-size:12px;font-weight:700;color:var(--mute)}
+.hs-row .dots{margin-top:0;flex:1}
+.hs-chips .pd{margin:0;padding:4px 9px;font-size:12px}
+.subtog{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:3px 10px;font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--mute);cursor:pointer}
+.sub-collapsed{display:none!important}
+body.editing .sub-collapsed{display:flex!important}
 .gchart{position:relative;margin:4px 0}
 .gchart svg{display:block;width:100%;height:auto;touch-action:pan-y}
 .gchart text{font-size:10px;fill:var(--mute)}
@@ -196,7 +207,12 @@ h2{font-size:15px;font-weight:600;color:var(--mute);margin:20px 0 8px}
 .fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:15;font:inherit;font-weight:700;font-size:15px;border:0;border-radius:999px;padding:12px 18px;background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 14px rgba(42,33,82,.3);cursor:pointer}
 .fab[aria-pressed=true]{background:var(--plum);color:#3b1f5c}
 body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
-.pw{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--mute)}
+.pw{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11px;color:var(--mute)}
+.dots{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:6px}
+.dots.sd{--pc:var(--accent)}
+.dot{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--pc);background:transparent;box-sizing:border-box}
+.dot.on{background:var(--pc)}
+.dots small{font-size:11px;color:var(--mute);margin-left:3px}
 .pbar{flex:1;min-width:70px;height:6px;background:var(--line);border-radius:99px;overflow:hidden}
 .pbar i{display:block;height:100%;background:var(--xp);border-radius:99px;transition:width .3s}
 .pgoal{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:6px;font-size:13px;color:var(--mute)}
@@ -225,6 +241,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     <button data-v="pen" aria-pressed="false">自我修行</button>
   </div>
   <section id="tasks">
+    <div id="habSum" class="habsum" hidden></div>
     <button type="button" id="addTog" class="addtog" aria-expanded="false" aria-controls="addBox"></button>
     <div class="add" id="addBox" hidden>
       <input type="text" id="tIn" placeholder="写下一件要做的事" aria-label="新任务" maxlength="120" autocomplete="off">
@@ -332,7 +349,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
   function rollover(){var ch=false;S.tasks.forEach(function(t){
     if(isHab(t)){var k=pkey(t.period||"day");
       if((t.done&&t.doneKey!==k)||((t.cnt||0)>0&&t.cntKey&&t.cntKey!==k)){t.done=false;t.doneKey=null;t.cnt=0;t.cntKey=null;t.ldStack=[];t.bst=[];(t.subs||[]).forEach(function(x){x.done=false});ch=true}
-      if(!t.done&&(t.period||"day")==="day"&&(t.subs||[]).some(function(x){return x.done})){var dk=pkey("day");if(!t.sk){t.sk=dk;ch=true}else if(t.sk!==dk){t.subs.forEach(function(x){x.done=false});t.sk=null;ch=true}}}});if(ch)save()}
+      if(!t.done&&(t.subs||[]).some(function(x){return x.done})){var dk=pkey(t.period||"day");if(!t.sk){t.sk=dk;ch=true}else if(t.sk!==dk){t.subs.forEach(function(x){x.done=false});t.sk=null;ch=true}}}});if(ch)save()}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
   var $=function(id){return document.getElementById(id)}, tt;
   function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on")},2200)}
@@ -551,7 +568,9 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
         if(parts.length||isHab(t)){var mt=el("div","meta",parts.join(" · "));if(isHab(t)){mt.insertBefore(el("span","pd",PN[t.period||"day"]),mt.firstChild)}main.appendChild(mt)}
         if(hab&&habMax(t)>1){
           if((t.cnt||0)>0&&!t.done){var ub=el("button","undo","撤销一次");ub.style.marginTop="4px";ub.onclick=function(){if(!revoke(t))return;habUndo(t);save();render()};main.appendChild(ub)}}
-        var sn=(t.subs||[]).length;if(sn)main.appendChild(pbar(t.subs.filter(function(x){return x.done}).length,sn));
+        var sn=(t.subs||[]).length,sdn=(t.subs||[]).filter(function(x){return x.done}).length,fold=hab&&sn>0&&!t.open&&openSub!==t.id;if(isHab(t)&&habMax(t)>1){var mxx=habMax(t),cc=Math.min(t.cnt||0,mxx);main.appendChild(mxx<=20?pdots(cc,mxx,"pd-"+(t.period||"week"),PW[t.period]+"打卡"):pbar(cc,mxx))}
+        if(sn)main.appendChild(pbar(sdn,sn));
+        if(hab&&sn){var tg=el("button","subtog",(fold?"▸ 展开":"▾ 收起")+"子任务 "+sdn+"/"+sn);tg.type="button";tg.setAttribute("aria-expanded",String(!fold));tg.onclick=function(){t.open=!t.open;if(t.open===false&&openSub===t.id)openSub=null;save();render()};main.appendChild(tg)}
         if(isHab(t)&&habMax(t)>1){var left=Math.max(0,habMax(t)-(t.cnt||0)),pc=el("div","pcol"),rm=el("span","rem pd-"+t.period+(left?"":" zero"),left?PW[t.period]+"剩 "+left+" 次":PW[t.period]+"已满");rm.title=PW[t.period]+"还可以得奖 "+left+" 次";pc.append(ptsPill("+"+t.pts),rm);li.append(main,pc)}
         else li.append(main,ptsPill("+"+t.pts));
         if(!hab){
@@ -572,13 +591,13 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
           li.appendChild(ac);
         }
         {
-          var sb=el("div","subs"+(hab?"":" n"));
+          var sb=el("div","subs"+(hab?"":" n")+(fold?" sub-collapsed":""));
           (t.subs||[]).forEach(function(x){
             var r=el("div","sub"+(x.done?" sdone":"")),k=el("button","scheck");k.setAttribute("aria-label",x.done?"取消子任务完成":"完成子任务");
             k.onclick=function(){
               if(t.done){toast("任务已完成，取消完成后才能修改子任务");return}
               if(!hab&&st!=="doing"){toast(st==="paused"?"任务已暂停，先点「继续」":"先点「接任务」");return}
-              x.done=!x.done;t.sk=pkey("day");
+              x.done=!x.done;t.sk=pkey(t.period||"day");
               if(x.done&&!subsLeft(t)){if(isHab(t)){award(t);habDone(t)}else{award(t);t.status="done"}toast("子任务全部完成，任务已完成")}
               save();render()};
             var sx=el("button","del","×");sx.setAttribute("aria-label","删除子任务");
@@ -603,6 +622,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
       });
       wl.appendChild(ul);
     }
+    renderHabSum();
     $("clear").style.display=curTab==="habit"?"none":"";$("clear").style.visibility=S.tasks.some(function(t){return inView(t)&&t.done})?"visible":"hidden";
   }
 
@@ -620,6 +640,19 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
   function penLockN(){return S.pen.filter(function(t){return!penOk(t)&&!t.fee}).length}
   function penFeePct(){return S.pen.reduce(function(m,t){return!penOk(t)&&t.fee>m?t.fee:m},0)}
   function wPrice(w){var f=penFeePct();return f?Math.ceil(w.cost*(1+f/100)):w.cost}
+  function renderHabSum(){var bx=$("habSum"),hs=S.tasks.filter(isHab);
+    if(curTab!=="habit"||!hs.length){bx.hidden=true;return}
+    bx.hidden=false;bx.innerHTML="";var by={day:[0,0],week:[0,0],month:[0,0],year:[0,0]};
+    hs.forEach(function(t){var q=by[t.period||"day"]||by.day;q[1]++;if(t.done)q[0]++});
+    var pr=["day","week","month","year"].filter(function(k){return by[k][1]>0})[0],m=by[pr],NM={day:"今天",week:"本周",month:"本月",year:"今年"};
+    var top=el("div","hs-top"),sp=el("span",null,m[0]>=m[1]?"🎉 "+NM[pr]+"全部完成":NM[pr]+"还剩 "+(m[1]-m[0])+" 件");top.append(sp);bx.appendChild(top);
+    ["day","week","month","year"].forEach(function(k){if(!by[k][1])return;
+      var row=el("div","hs-row"),lb=el("span","hs-lb pd-"+k,NM[k]),dd=el("div","dots pd-"+k);dd.setAttribute("role","img");dd.setAttribute("aria-label",NM[k]+"完成 "+by[k][0]+"/"+by[k][1]);
+      var lst=hs.filter(function(t){return(t.period||"day")===k});
+      lst.forEach(function(t){var d=el("span","dot"+(t.done?" on":""));d.title=t.text;dd.appendChild(d)});
+      dd.appendChild(el("small",null,by[k][0]+"/"+by[k][1]));row.append(lb,dd);bx.appendChild(row)})}
+  function pdots(cur,total,cls,lab){var w=el("div","dots "+cls);w.setAttribute("role","img");w.setAttribute("aria-label",(lab||"进度")+" "+cur+"/"+total);
+    for(var i=0;i<total;i++)w.appendChild(el("span","dot"+(i<cur?" on":"")));w.appendChild(el("small",null,cur+"/"+total));return w}
   function pbar(cur,goal){var w=el("div","pw"),b=el("div","pbar"),i=el("i");i.style.width=(goal?Math.min(100,cur/goal*100):0)+"%";
     b.setAttribute("role","progressbar");b.setAttribute("aria-valuemin","0");b.setAttribute("aria-valuemax",goal);b.setAttribute("aria-valuenow",cur);b.appendChild(i);w.append(b,el("span",null,cur+"/"+goal));return w}
   var penT=null;
