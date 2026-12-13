@@ -65,6 +65,11 @@ li.q3{box-shadow:inset 4px 0 0 #FF6B8A}
 .sheet h3{margin:0;font-size:18px}
 .fld{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 .fld input:disabled,.fld select:disabled{opacity:.55}
+.fld textarea{font:inherit;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);resize:vertical;min-width:0}
+.notetog{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:6px;padding:0;border:1.5px solid var(--mute);border-radius:50%;background:transparent;color:var(--mute);font:italic 700 11px/1 Georgia,serif;cursor:pointer;vertical-align:-3px}
+.notetog[aria-expanded=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.srch{width:100%;margin:0 0 10px;padding:9px 12px;font-size:15px;border-radius:999px}
+.notebox{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .hint{font-style:normal;font-size:12px;color:var(--mute)}
 .edrow{display:flex;gap:8px;justify-content:flex-end}
 .stbtn{margin-left:auto;align-self:center;font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:7px 13px;background:#DDA0DD;color:#3b1f5c;cursor:pointer}
@@ -263,6 +268,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
       <select id="tPts" aria-label="完成后获得的愿望金币"></select>
       <button id="tAdd">添加</button>
     </div>
+    <input type="search" id="tQ" class="srch" placeholder="搜索任务" aria-label="搜索任务" autocomplete="off">
     <div id="tList"></div>
     <div class="foot"><button id="clear">清空已完成</button></div>
   </section>
@@ -320,6 +326,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
         <button id="wAdd">添加</button>
       </div>
       <div class="foot needEdit" style="justify-content:flex-start;margin:0 0 6px"><button type="button" id="catBtn">管理分类</button></div>
+      <input type="search" id="wQ" class="srch" placeholder="搜索心愿" aria-label="搜索心愿" autocomplete="off">
       <div id="wList"></div>
       <h2 id="gotH">已兑换</h2>
       <ul id="gList"></ul>
@@ -388,7 +395,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
   function syncAdd(){syncAddTog();$("qRow").hidden=curTab!=="quest";var h=curT===1&&curK==="habit";$("pRow").hidden=!h;$("tMax").hidden=!(h&&curPeriod()!=="day")}
   document.querySelectorAll('input[name=period]').forEach(function(r){r.onchange=syncAdd});
   syncAdd();
-  var PN={day:"每日",week:"每周",month:"每月",year:"每年"}, openSub=null;
+  var PN={day:"每日",week:"每周",month:"每月",year:"每年"}, openSub=null, openNotes={};
   var DEFC=[["food","美食"],["fun","娱乐"],["shop","购物"],["rest","休息"],["other","其他"]], openWSub=null;
   function syncCats(){var ok=Array.isArray(S.cats)&&S.cats.length&&S.cats.every(function(c){return Array.isArray(c)&&typeof c[0]==="string"&&typeof c[1]==="string"&&c[1].trim()});
     if(!ok)S.cats=DEFC.map(function(c){return[c[0],c[1]]});
@@ -463,6 +470,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     fields.forEach(function(fd){
       var wrap=el("label","fld");wrap.appendChild(el("span",null,fd.label));var c;
       if(fd.type==="select"){c=el("select");fd.options.forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];c.appendChild(op)});c.value=String(fd.value)}
+      else if(fd.type==="textarea"){c=el("textarea");c.rows=4;c.maxLength=fd.max||200;c.value=fd.value||""}
       else{c=el("input");c.type=fd.type;c.value=fd.value==null?"":fd.value;if(fd.max)c.maxLength=fd.max;if(fd.type==="number"){c.min=fd.min!=null?fd.min:1;c.max=fd.max!=null?fd.max:99999;if(fd.step)c.step=fd.step}}
       c.setAttribute("aria-label",fd.label);if(fd.disabled)c.disabled=true;wrap.appendChild(c);
       if(fd.hint)wrap.appendChild(el("em","hint",fd.hint));f.appendChild(wrap);ctrls[fd.key]=c});
@@ -477,10 +485,12 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     var opts=TIERS[tierOf(t)-1].opts.slice();if(opts.indexOf(t.pts)<0){opts.push(t.pts);opts.sort(function(a,b){return a-b})}
     var f=[{key:"text",label:"内容",type:"text",value:t.text,max:120},
       {key:"pts",label:"奖励金币",type:"select",value:t.pts,options:opts.map(function(n){return[n,n+" 币"]}),disabled:t.done||(t.cnt||0)>0,hint:t.done||(t.cnt||0)>0?"已经完成过，奖励不能修改":""}];
+    f.push({key:"note",label:"备注（200 字以内，可不填）",type:"textarea",value:t.note||"",max:200});
     if(isHab(t)){f.push({key:"period",label:"周期",type:"select",value:t.period||"day",options:[["day","每日"],["week","每周"],["month","每月"],["year","每年"]]});
       f.push({key:"max",label:"周期内最多得奖次数",type:"number",value:t.max||1,hint:"仅每周 / 每月 / 每年有效，每点一次完成拿一次金币，拿满后本周期不再给"})}
     if(t.goal||(gActive()&&S.goal.mult>0))f.push({key:"goal",label:"关联当前关键目标",type:"select",value:t.goal?"1":"0",options:[["0","不关联"],["1","关联（完成额外加成）"]]});
     openEdit("编辑任务",f,function(v){var x=v.text.trim();if(!x){toast("内容不能为空");return false}
+      var nt=(v.note||"").trim().slice(0,200);if(nt)t.note=nt;else delete t.note;
       t.text=x;if(v.goal!==undefined)t.goal=v.goal==="1";if(!t.done&&!((t.cnt||0)>0))t.pts=parseInt(v.pts,10);
       if(isHab(t)){var mm=parseInt(v.max,10);t.max=mm>0?Math.min(mm,99):1;if(v.period!==t.period)t.period=v.period;
         if((t.cnt||0)>0){t.cntKey=t.doneKey=pkey(t.period);t.done=t.cnt>=habMax(t)}}
@@ -543,13 +553,13 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
   function renderTasks(){
     var wl=$("tList");wl.innerHTML="";
     {
-      var habV=curTab==="habit", all=S.tasks.filter(inView);
+      var habV=curTab==="habit", tq=$("tQ").value.trim().toLowerCase(), all=S.tasks.filter(inView).filter(function(t){return!tq||(t.text+" "+(t.note||"")).toLowerCase().indexOf(tq)>=0});
       var PI={day:0,week:1,month:2,year:3};var rk=function(t){if(habV)return(t.done?10:0)+(PI[t.period||"day"]||0);if(t.done)return 3;if(tierOf(t)===1)return 2;var q=t.status||"todo";return q==="doing"?0:q==="paused"?1:2};
       var items=[0,1,2,3,10,11,12,13].reduce(function(acc,r){return acc.concat(all.filter(function(t){return rk(t)===r}))},[]);
       wl.appendChild(el("h2",null,habV?"日常习惯 · 1–3 币"+(items.length?" · "+items.length:""):"任务挑战"+(items.length?" · "+items.length:"")+" · 进行中 重点 "+actN({tier:2})+"/"+LIM[2]+" · 困难 "+actN({tier:3})+"/"+LIM[3]));
       var rkc={};items.forEach(function(t){var r=rk(t);rkc[r]=(rkc[r]||0)+1});
       var ul=el("ul");
-      if(!items.length)empty(ul,habV?"还没有日常习惯":"还没有任务，先在上面选好难度再添加");
+      if(!items.length)empty(ul,tq?"没有匹配的任务":habV?"还没有日常习惯":"还没有任务，先在上面选好难度再添加");
       items.forEach(function(t){
         var hab=tierOf(t)===1&&habV||tierOf(t)===1, st=t.status||"todo", li=el("li",(t.done?"done ":"")+"tk"+(habV?"":" q"+tierOf(t)));
         li._t=t;li.dataset.rk=rk(t);
@@ -565,7 +575,10 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
         var main=el("div","main");if(hab&&isHab(t))li.classList.add("pd-"+(t.period||"day"));main.appendChild(el("span","text",t.text));
         var parts=[];if(isHab(t)){var mx=habMax(t);if(mx>1)parts.push(PN[t.period]+"最多得奖 "+mx+" 次");parts.push(t.lastDone?"上次完成 "+fmtLast(t.lastDone):(t.done?"上次完成 未记录":"还没完成过"))}else parts.push(DN[tierOf(t)]);if(!t.done&&subsLeft(t))parts.push("需先完成子任务");
         if(!t.done&&goalBonus(t))parts.push("🎯 目标加成 +"+goalBonus(t));
-        if(parts.length||isHab(t)){var mt=el("div","meta",parts.join(" · "));if(isHab(t)){mt.insertBefore(el("span","pd",PN[t.period||"day"]),mt.firstChild)}main.appendChild(mt)}
+        var nOpen=!!openNotes[t.id];
+        if(parts.length||isHab(t)){var mt=el("div","meta",parts.join(" · "));
+          if(t.note){var nb=el("button","notetog","i");nb.type="button";nb.setAttribute("aria-label","查看备注");nb.setAttribute("aria-expanded",String(nOpen));nb.onclick=function(){if(openNotes[t.id])delete openNotes[t.id];else openNotes[t.id]=1;render()};mt.appendChild(nb)}if(isHab(t)){mt.insertBefore(el("span","pd",PN[t.period||"day"]),mt.firstChild)}main.appendChild(mt)}
+        if(t.note&&nOpen)main.appendChild(el("div","notebox",t.note));
         if(hab&&habMax(t)>1){
           if((t.cnt||0)>0&&!t.done){var ub=el("button","undo","撤销一次");ub.style.marginTop="4px";ub.onclick=function(){if(!revoke(t))return;habUndo(t);save();render()};main.appendChild(ub)}}
         var sn=(t.subs||[]).length,sdn=(t.subs||[]).filter(function(x){return x.done}).length,fold=hab&&sn>0&&!t.open&&openSub!==t.id;if(isHab(t)&&habMax(t)>1){var mxx=habMax(t),cc=Math.min(t.cnt||0,mxx);main.appendChild(mxx<=20?pdots(cc,mxx,"pd-"+(t.period||"week"),PW[t.period]+"打卡"):pbar(cc,mxx))}
@@ -702,11 +715,12 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     }
   function renderWishes(){
     var wl=$("wList"),gl=$("gList");wl.innerHTML="";gl.innerHTML="";
-    var open=S.wishes.filter(function(w){return!w.got}), got=S.wishes.filter(function(w){return w.got}), lock=penLockN()>0, fee=penFeePct();
-    renderWishSum(open,lock);
+    var wq=$("wQ").value.trim().toLowerCase(),mq=function(w){return!wq||w.name.toLowerCase().indexOf(wq)>=0};
+    var open0=S.wishes.filter(function(w){return!w.got}), open=open0.filter(mq), got=S.wishes.filter(function(w){return w.got&&mq(w)}), lock=penLockN()>0, fee=penFeePct();
+    renderWishSum(open0,lock);
     if(lock)wl.appendChild(el("p","note","还有 "+penLockN()+" 项修行没完成，完成后才能兑换心愿。"));
     else if(fee)wl.appendChild(el("p","note","修行还没解除，现在兑换心愿要加价 "+fee+"%。"));
-    if(!open.length){var e=el("ul");empty(e,"写下你想用金币换的奖励");wl.appendChild(e)}
+    if(!open.length){var e=el("ul");empty(e,wq?"没有匹配的心愿":"写下你想用金币换的奖励");wl.appendChild(e)}
     WC.forEach(function(c){
       var items=open.filter(function(w){return(w.cat||"other")===c[0]}).sort(function(a,b){return a.cost-b.cost});
       if(!items.length)return;
@@ -783,6 +797,8 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
   $("clear").onclick=function(){var n=S.tasks.filter(function(t){return inView(t)&&t.done}).length;if(!n)return;
     armClear(this,"清空已完成",n,function(){S.tasks=S.tasks.filter(function(t){return!(inView(t)&&t.done)});save();render()})};
   $("catBtn").onclick=openCats;
+  $("tQ").addEventListener("input",function(){renderTasks()});
+  $("wQ").addEventListener("input",function(){renderWishes()});
   $("gClear").onclick=function(){var n=S.wishes.filter(function(w){return w.got}).length;if(!n)return;
     armClear(this,"清空已兑换",n,function(){S.wishes=S.wishes.filter(function(w){return!w.got});save();render()})};
   $("tabs").addEventListener("click",function(e){
@@ -790,7 +806,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     document.querySelectorAll("#tabs button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});
     var v=b.dataset.v,isT=v==="habit"||v==="quest";
     $("tasks").hidden=!isT;$("pen").hidden=v!=="pen";
-    if(isT){curTab=v;setView();openSub=null;fillPts();syncAdd();renderTasks()}
+    if(isT){curTab=v;$("tQ").value="";setView();openSub=null;fillPts();syncAdd();renderTasks()}
   });
   document.querySelectorAll('input[name=sub]').forEach(function(r){r.onchange=function(){setView();openSub=null;fillPts();syncAdd();renderTasks()}});
   var stOpen=false;
