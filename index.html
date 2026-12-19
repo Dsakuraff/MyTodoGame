@@ -69,6 +69,7 @@ li.q3{box-shadow:inset 4px 0 0 #FF6B8A}
 .notetog{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:6px;padding:0;border:1.5px solid var(--mute);border-radius:50%;background:transparent;color:var(--mute);font:italic 700 11px/1 Georgia,serif;cursor:pointer;vertical-align:-3px}
 .notetog[aria-expanded=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .srch{width:100%;margin:0 0 10px;padding:9px 12px;font-size:15px;border-radius:999px}
+.wsec{margin:14px 0 2px;font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.02em}
 .notebox{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .hint{font-style:normal;font-size:12px;color:var(--mute)}
 .edrow{display:flex;gap:8px;justify-content:flex-end}
@@ -713,6 +714,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     var nx=open.slice().sort(function(a,b){return a.cost-b.cost})[0];
     box.appendChild(document.createTextNode(nx.name+" · 还差 "+(wPrice(nx)-S.bal)+" 币"));
     }
+  function wToday(w){return w.td===pkey("day")?(w.tn||0):0}
   function renderWishes(){
     var wl=$("wList"),gl=$("gList");wl.innerHTML="";gl.innerHTML="";
     var wq=$("wQ").value.trim().toLowerCase(),mq=function(w){return!wq||w.name.toLowerCase().indexOf(wq)>=0};
@@ -721,27 +723,30 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     if(lock)wl.appendChild(el("p","note","还有 "+penLockN()+" 项修行没完成，完成后才能兑换心愿。"));
     else if(fee)wl.appendChild(el("p","note","修行还没解除，现在兑换心愿要加价 "+fee+"%。"));
     if(!open.length){var e=el("ul");empty(e,wq?"没有匹配的心愿":"写下你想用金币换的奖励");wl.appendChild(e)}
+    [false,true].forEach(function(isRep){
+    if(open.some(function(w){return!!w.rep===isRep}))wl.appendChild(el("div","wsec",isRep?"固定心愿（可重复兑换）":"一次性心愿"));
     WC.forEach(function(c){
-      var items=open.filter(function(w){return(w.cat||"other")===c[0]}).sort(function(a,b){return a.cost-b.cost});
+      var items=open.filter(function(w){return!!w.rep===isRep&&(w.cat||"other")===c[0]}).sort(function(a,b){return a.cost-b.cost});
       if(!items.length)return;
       wl.appendChild(el("h2",null,c[1]));
       var ul=el("ul");
       items.forEach(function(w){
         var li=el("li","wish"),r=el("div","row");
         var sl=wGate(w),b=el("button","redeem",lock?"已锁定":sl?"待子任务":"兑换");var pr=wPrice(w);b.disabled=lock||sl||S.bal<pr;
-        b.onclick=function(){if(lock||sl||S.bal<pr)return;S.bal-=pr;(w.paid=w.paid||[]).push(pr);if(w.paid.length>30)w.paid.shift();logAdd("redeem",w.name,-pr);if(w.rep){w.times=(w.times||0)+1}else{w.got=true}save();render();toast("已兑换："+w.name+(w.rep?"（第 "+w.times+" 次）":""))};
+        b.onclick=function(){if(lock||sl||S.bal<pr)return;S.bal-=pr;(w.paid=w.paid||[]).push(pr);if(w.paid.length>30)w.paid.shift();logAdd("redeem",w.name,-pr);if(w.rep){w.times=(w.times||0)+1;var dk=pkey("day");if(w.td!==dk){w.td=dk;w.tn=0}w.tn=(w.tn||0)+1}else{w.got=true}save();render();toast("已兑换："+w.name+(w.rep?"（今天第 "+w.tn+" 次）":""))};
         var d=el("button","del","×");d.setAttribute("aria-label","删除心愿");
         d.onclick=function(){S.wishes=S.wishes.filter(function(x){return x!==w});save();render()};
         var pc=el("div","pcol");pc.appendChild(ptsPill(pr));if(pr!==w.cost)pc.appendChild(el("span","meta","原价 "+w.cost));r.append(el("span","text",w.name),pc,b,mkEdit("编辑心愿",function(){editWish(w)}),d);
         if(w.rep){
-          var mr=el("div","row"),mt=el("span","meta","固定 · 已兑换 "+(w.times||0)+" 次");mt.style.flex="1";mr.appendChild(mt);
-          if(w.times>0){var ud=el("button","undo","撤销一次");ud.onclick=function(){w.times--;var rf=(w.paid&&w.paid.length?w.paid.pop():w.cost);S.bal+=rf;logAdd("unredeem",w.name,rf);save();render()};mr.appendChild(ud)}
+          var mr=el("div","row"),mt=el("span","meta","固定 · 今日已兑换 "+wToday(w)+" 次");mt.style.flex="1";mr.appendChild(mt);
+          if(wToday(w)>0){var ud=el("button","undo","撤销一次");ud.onclick=function(){w.times--;w.tn=Math.max(0,wToday(w)-1);var rf=(w.paid&&w.paid.length?w.paid.pop():w.cost);S.bal+=rf;logAdd("unredeem",w.name,rf);save();render()};mr.appendChild(ud)}
           li.append(r,mr)
         }else li.append(r);
         if(!w.rep)li.appendChild(wishSubBlock(w));
         ul.appendChild(li);
       });
       wl.appendChild(ul);
+    });
     });
     $("gotH").hidden=gl.hidden=!got.length;$("gFoot").style.display=got.length?"":"none";
     got.forEach(function(w){
