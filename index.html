@@ -291,8 +291,9 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
         <em class="plab">日期</em>
         <label><input type="radio" name="dq" value="0" checked><span>今天</span></label>
         <label><input type="radio" name="dq" value="1"><span>明天</span></label>
-        <label><input type="radio" name="dq" value="2"><span>后天</span></label>
-        <input type="date" id="tDate" aria-label="计划日期">
+        <label><input type="radio" name="dq" value="d"><span>指定日期</span></label>
+        <label><input type="radio" name="dq" value="n"><span>未排期</span></label>
+        <input type="date" id="tDate" aria-label="计划日期" hidden>
       </div>
       <div class="chips" id="gRow" hidden><label><input type="checkbox" id="tGoal"><span id="tGoalL">🎯 关联当前关键目标</span></label></div>
       <select id="tPts" aria-label="完成后获得的愿望金币"></select>
@@ -873,14 +874,16 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     renderHome();renderTasks();renderWishes();renderPen();renderGoalCard();schedPen();
   }
 
-  function dReset(){var td=pkey("day");$("tDate").min=td;$("tDate").max=dMax();$("tDate").value=td;var r=document.querySelector('input[name=dq][value="0"]');if(r)r.checked=true}
-  document.querySelectorAll('input[name=dq]').forEach(function(r){r.onchange=function(){$("tDate").value=dAdd(pkey("day"),+r.value)}});
-  $("tDate").addEventListener("input",function(){var v=this.value,td=pkey("day");document.querySelectorAll('input[name=dq]').forEach(function(r){r.checked=dAdd(td,+r.value)===v})});
+  function dMode(){var r=document.querySelector('input[name=dq]:checked');return r?r.value:"0"}
+  function dSync(){$("tDate").hidden=dMode()!=="d"}
+  function dReset(){var td=pkey("day");$("tDate").min=td;$("tDate").max=dMax();$("tDate").value=td;var r=document.querySelector('input[name=dq][value="0"]');if(r)r.checked=true;dSync()}
+  document.querySelectorAll('input[name=dq]').forEach(function(r){r.onchange=dSync});
   function addTask(){var v=$("tIn").value.trim();if(!v)return;
     var tr=curT,t={id:Date.now(),text:v,pts:parseInt($("tPts").value,10),tier:tr,done:false};
     if(tr===1){t.kind=curK;t.subs=[];
       if(curK==="habit"){t.period=curPeriod();var mm=parseInt($("tMax").value,10);t.max=t.period!=="day"&&mm>1?Math.min(mm,99):1;t.cnt=0;$("tMax").value=""}}
-    if(!isHab(t)){var dv=$("tDate").value;if(!dOk(dv)||dv<pkey("day")||dv>dMax()){toast("请选一个计划日期（今天起一个月内）");return}t.date=dv;t.subs=t.subs||[]}
+    if(!isHab(t)){var dm=dMode(),dv=dm==="0"?pkey("day"):dm==="1"?dAdd(pkey("day"),1):dm==="n"?null:$("tDate").value;
+      if(dm==="d"&&(!dOk(dv)||dv<pkey("day")||dv>dMax())){toast("请选一个计划日期（今天起一个月内）");return}t.date=dv;t.subs=t.subs||[]}
     if($("tGoal").checked&&gActive()&&S.goal.mult>0)t.goal=true;$("tGoal").checked=false;
     S.tasks.unshift(t);$("tIn").value="";dReset();save();render();$("tIn").focus()}
   function addWish(){var v=$("wIn").value.trim(),c=parseInt($("wCost").value,10);
