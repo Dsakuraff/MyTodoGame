@@ -526,18 +526,18 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     f.push({key:"note",label:"备注（200 字以内，可不填）",type:"textarea",value:t.note||"",max:200});
     if(isHab(t)){f.push({key:"period",label:"周期",type:"select",value:t.period||"day",options:[["day","每日"],["week","每周"],["month","每月"],["year","每年"]]});
       f.push({key:"max",label:"周期内最多得奖次数",type:"number",value:t.max||1,hint:"仅每周 / 每月 / 每年有效，每点一次完成拿一次金币，拿满后本周期不再给"})}
-    if(!isHab(t)){var hs=(t.subs||[]).length>0;f.push({key:"date",label:"计划日期（清空 = 未排期）",type:"date",value:t.date||"",disabled:hs,hint:hs?"有子任务，日期由最后一个子任务决定":"最晚可选到一个月内"})}
+    if(!isHab(t)){var hs=(t.subs||[]).length>0;f.push({key:"date",label:"计划日期（清空 = 未排期）",type:"date",value:t.date||"",disabled:hs,hint:hs?"有子任务，日期由最后一个子任务决定":"最晚可选到一个月内"});if(!hs)f.push({key:"dclr",label:"日期操作",type:"select",value:"0",options:[["0","保留上面的日期"],["1","清空日期（改为未排期）"]]})}
     if(t.goal||(gActive()&&S.goal.mult>0))f.push({key:"goal",label:"关联当前关键目标",type:"select",value:t.goal?"1":"0",options:[["0","不关联"],["1","关联（完成额外加成）"]]});
     openEdit("编辑任务",f,function(v){var x=v.text.trim();if(!x){toast("内容不能为空");return false}
-      if(!isHab(t)&&!(t.subs||[]).length){var dv=v.date||"";if(dv&&(!dOk(dv)||dv>dMax())){toast("日期最多往后选一个月");return false}if(dv)t.date=dv;else t.date=null}
+      if(!isHab(t)&&!(t.subs||[]).length){var dv=v.dclr==="1"?"":(v.date||"");if(dv&&(!dOk(dv)||dv>dMax())){toast("日期最多往后选一个月");return false}if(dv)t.date=dv;else t.date=null}
       var nt=(v.note||"").trim().slice(0,200);if(nt)t.note=nt;else delete t.note;
       t.text=x;if(v.goal!==undefined)t.goal=v.goal==="1";if(!t.done&&!((t.cnt||0)>0))t.pts=parseInt(v.pts,10);
       if(isHab(t)){var mm=parseInt(v.max,10);t.max=mm>0?Math.min(mm,99):1;if(v.period!==t.period)t.period=v.period;
         if((t.cnt||0)>0){t.cntKey=t.doneKey=pkey(t.period);t.done=t.cnt>=habMax(t)}}
       save();render()})}
-  function editSub(t,x){var f=[{key:"text",label:"内容",type:"text",value:x.text,max:80}];if(!isHab(t))f.push({key:"date",label:"计划日期（清空 = 未排期）",type:"date",value:x.date||"",hint:"最晚可选到一个月内"});
+  function editSub(t,x){var f=[{key:"text",label:"内容",type:"text",value:x.text,max:80}];if(!isHab(t))f.push({key:"date",label:"计划日期（清空 = 未排期）",type:"date",value:x.date||"",hint:"最晚可选到一个月内"},{key:"dclr",label:"日期操作",type:"select",value:"0",options:[["0","保留上面的日期"],["1","清空日期（改为未排期）"]]});
     openEdit("编辑子任务",f,function(v){var y=v.text.trim();if(!y){toast("内容不能为空");return false}
-      if(!isHab(t)){var dv=v.date||"";if(dv&&(!dOk(dv)||dv>dMax())){toast("日期最多往后选一个月");return false}if(dv)x.date=dv;else delete x.date;syncDate(t)}
+      if(!isHab(t)){var dv=v.dclr==="1"?"":(v.date||"");if(dv&&(!dOk(dv)||dv>dMax())){toast("日期最多往后选一个月");return false}if(dv)x.date=dv;else delete x.date;syncDate(t)}
       x.text=y;save();render()})}
   function editWish(w){
     var locked=!!w.got||w.times>0;
