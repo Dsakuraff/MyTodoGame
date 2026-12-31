@@ -235,6 +235,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
 .dots.sd{--pc:var(--accent)}
 .dot{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--pc);background:transparent;box-sizing:border-box}
 .dot.on{background:var(--pc)}
+.dot.part{background:color-mix(in srgb,var(--pc) var(--fp,40%),transparent)}
 .dots small{font-size:11px;color:var(--mute);margin-left:3px}
 .pbar{flex:1;min-width:70px;height:6px;background:var(--line);border-radius:99px;overflow:hidden}
 .pbar i{display:block;height:100%;background:var(--xp);border-radius:99px;transition:width .3s}
@@ -719,7 +720,7 @@ body:not(.editing) :is(.edit,.del,.drag,.needEdit){display:none}
     ["day","week","month","year"].forEach(function(k){if(!by[k][1])return;
       var row=el("div","hs-row"+(k!=="day"&&!sepDone&&(tkT||by.day[1])?" sep":"")),lb=el("span","hs-lb pd-"+k,NM[k]),dd=el("div","dots pd-"+k);dd.setAttribute("role","img");dd.setAttribute("aria-label",NM[k]+"完成 "+by[k][0]+"/"+by[k][1]);
       var lst=hs.filter(function(t){return(t.period||"day")===k});
-      lst.forEach(function(t){var d=el("span","dot"+(t.done?" on":""));d.title=t.text;dd.appendChild(d)});
+      lst.forEach(function(t){var mx=habMax(t),c=Math.min(t.cnt||0,mx),sn=(t.subs||[]).length,sd=(t.subs||[]).filter(function(x){return x.done}).length,rt=Math.max(c/mx,sn?sd/sn:0),pt=!t.done&&rt>0,d=el("span","dot"+(t.done?" on":pt?" part":""));if(pt)d.style.setProperty("--fp",Math.round(25+60*Math.min(rt,1))+"%");d.title=t.text+(mx>1?"（"+c+"/"+mx+"）":"")+(sn?"（子任务 "+sd+"/"+sn+"）":"");dd.appendChild(d)});
       dd.appendChild(el("small",null,by[k][0]+"/"+by[k][1]));row.append(lb,dd);bx.appendChild(row);if(k!=="day")sepDone=true})}
   function pdots(cur,total,cls,lab){var w=el("div","dots "+cls);w.setAttribute("role","img");w.setAttribute("aria-label",(lab||"进度")+" "+cur+"/"+total);
     for(var i=0;i<total;i++)w.appendChild(el("span","dot"+(i<cur?" on":"")));w.appendChild(el("small",null,cur+"/"+total));return w}
